@@ -11,6 +11,34 @@ import (
 	"github.com/efficientgo/core/testutil"
 )
 
+func TestEmptyAggrChunk(t *testing.T) {
+	var chks [5]chunkenc.Chunk
+
+	var res [5][]sample
+	ac := EncodeAggrChunk(chks)
+
+	for _, at := range []AggrType{AggrCount, AggrSum, AggrMin, AggrMax, AggrCounter} {
+		if c, err := ac.Get(at); err != ErrAggrNotExist {
+			testutil.Ok(t, err)
+			testutil.Ok(t, expandXorChunkIterator(c.Iterator(nil), &res[at]))
+		}
+	}
+}
+
+func TestAggrChunkGet_MissingTrailingAggregateEntries(t *testing.T) {
+	ac := AggrChunk([]byte{0, 0, 0, 0})
+
+	_, err := ac.Get(AggrCounter)
+	testutil.Equals(t, ErrAggrNotExist, err)
+}
+
+func TestAggrChunkGet_EmptyPayload(t *testing.T) {
+	ac := AggrChunk(nil)
+
+	_, err := ac.Get(AggrCount)
+	testutil.Equals(t, ErrAggrNotExist, err)
+}
+
 func TestAggrChunk(t *testing.T) {
 	var input [5][]sample
 

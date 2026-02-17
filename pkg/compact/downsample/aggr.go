@@ -76,8 +76,11 @@ func (c AggrChunk) Get(t AggrType) (chunkenc.Chunk, error) {
 	var x []byte
 
 	for i := AggrType(0); i <= t; i++ {
+		if len(b) == 0 {
+			return nil, ErrAggrNotExist
+		}
 		l, n := binary.Uvarint(b)
-		if n < 1 || len(b[n:]) < int(l)+1 {
+		if n < 1 {
 			return nil, errors.New("invalid size")
 		}
 		b = b[n:]
@@ -87,6 +90,9 @@ func (c AggrChunk) Get(t AggrType) (chunkenc.Chunk, error) {
 				return nil, ErrAggrNotExist
 			}
 			continue
+		}
+		if len(b) < int(l)+1 {
+			return nil, errors.New("invalid size")
 		}
 		x = b[:int(l)+1]
 		b = b[int(l)+1:]
